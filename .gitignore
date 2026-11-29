@@ -23,6 +23,7 @@ build/
 # Raw datasets & training scratch (trained model files in backend/MLmodels/models ARE committed)
 training/data/
 training/output/
+training/models/
 *.pt
 *.pth
 
