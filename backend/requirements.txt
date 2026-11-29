@@ -10,9 +10,9 @@ pydantic-settings==2.2.1
 google-cloud-storage==2.14.0
 joblib
 numpy
-tensorflow
+onnxruntime
 Pillow
 google-generativeai
-scikit-learn
+scikit-learn==1.5.2
 python-dotenv
 
