@@ -1,31 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiClient } from '../api';
+import { apiClient, type ProfileResponse, type YieldPredictionResponse } from '../api';
 
-const SB_URL = 'https://xafdulvlkpjmwvefytlw.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhZmR1bHZsa3BqbXd2ZWZ5dGx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUyODQ1MDMsImV4cCI6MjA5MDg2MDUwM30.DyabXrxndgrA-4R_19JO_1Hgty0QY17QQryAQ4nia1c';
 
 export const DashboardOverview = () => {
   const { t } = useTranslation();
-  const [profile, setProfile] = useState<any>(null);
-  const [lastPrediction, setLastPrediction] = useState<any>(null);
+  const [profile, setProfile] = useState<ProfileResponse | null>(null);
+  const [lastPrediction, setLastPrediction] = useState<YieldPredictionResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
-    const farmerId = localStorage.getItem('farmer_id');
+  const fetchDashboardData = useCallback(async () => {
     try {
-      // 1. Fetch Basic Identity from Supabase
-      const profileRes = await fetch(`${SB_URL}/rest/v1/farmers?id=eq.${farmerId}&select=*`, {
-        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
-      });
-      const profileData = await profileRes.json();
-      if (profileData?.[0]) setProfile(profileData[0]);
-
-      // 2. Fetch Latest Prediction from Backend
+      const profileData = await apiClient.getProfile();
+      setProfile(profileData);
       const predData = await apiClient.getYieldPrediction().catch(() => null);
       if (predData) setLastPrediction(predData);
 
@@ -34,7 +21,14 @@ export const DashboardOverview = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void fetchDashboardData();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [fetchDashboardData]);
 
   if (loading) return (
     <div className="flex items-center justify-center h-64 animate-pulse text-slate-400 font-bold">

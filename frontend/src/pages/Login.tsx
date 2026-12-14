@@ -1,6 +1,6 @@
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { apiClient } from '../api';
+import { apiClient, getApiErrorMessage } from '../api';
 import { AuthSplitLayout } from './AuthSplitLayout';
 import { useState } from 'react';
 
@@ -27,8 +27,8 @@ export const Login = () => {
       localStorage.setItem('farmer_id', response.farmer_id);
       setSuccess('Login successful! Redirecting...');
       setTimeout(() => navigate('/dashboard'), 1000);
-    } catch (err: any) {
-      setError(err.message || 'Invalid credentials. Please try again.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Invalid credentials. Please try again.'));
     } finally {
       setLoading(false);
     }

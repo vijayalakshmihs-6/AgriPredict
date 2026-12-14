@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
-from app.api.routes import auth, recommend
+from app.api.routes import assistant, auth, recommend
 
 
 @asynccontextmanager
@@ -28,6 +28,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(recommend.router)
+app.include_router(assistant.router)
 
 
 @app.get("/health", tags=["default"])

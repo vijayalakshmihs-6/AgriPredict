@@ -3,9 +3,9 @@ from fastapi import APIRouter, Header
 from app.core.security import get_farmer_id
 from app.schemas.auth_schema import (
     RegisterRequest, SoilUpdateRequest,
-    LoginRequest, TokenResponse, MessageResponse
+    LoginRequest, TokenResponse, MessageResponse, ProfileResponse
 )
-from app.services.auth_service import register_farmer, update_soil, login_farmer
+from app.services.auth_service import register_farmer, update_soil, login_farmer, get_profile
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -26,3 +26,8 @@ def save_soil(data: SoilUpdateRequest, authorization: str = Header(...)):
 @router.post("/login", response_model=TokenResponse)
 def login(data: LoginRequest):
     return login_farmer(data)
+
+
+@router.get("/profile", response_model=ProfileResponse)
+def profile(authorization: str = Header(...)):
+    return get_profile(get_farmer_id(authorization))

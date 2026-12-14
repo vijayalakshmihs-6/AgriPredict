@@ -1,15 +1,15 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
 # ── Yield Input (stored in Supabase) ─────────────────
 class YieldInputRequest(BaseModel):
-    crop_name: str
-    season: str                 # kharif / rabi / zaid
-    area: float                 # in acres
-    fertilizer: float           # kg/acre
-    pesticide: float            # kg/acre
-    soil_type: str              # loamy / clay / sandy
+    crop_name: str = Field(min_length=2, max_length=100)
+    season: str = Field(min_length=2, max_length=50)
+    area: float = Field(gt=0, le=1_000_000)
+    fertilizer: float = Field(ge=0, le=10_000)
+    pesticide: float = Field(ge=0, le=10_000)
+    soil_type: str = Field(min_length=2, max_length=50)
 
 
 class YieldInputResponse(BaseModel):
@@ -38,13 +38,13 @@ class ProfitResponse(BaseModel):
 
 # ── Crop Recommendation (from ML model) ──────────────
 class CropRecommendRequest(BaseModel):
-    nitrogen: float
-    phosphorus: float
-    potassium: float
-    temperature: float
-    humidity: float
-    ph: float
-    rainfall: float
+    nitrogen: float = Field(ge=0, le=10_000)
+    phosphorus: float = Field(ge=0, le=10_000)
+    potassium: float = Field(ge=0, le=10_000)
+    temperature: float = Field(ge=-50, le=70)
+    humidity: float = Field(ge=0, le=100)
+    ph: float = Field(ge=0, le=14)
+    rainfall: float = Field(ge=0, le=100_000)
 
 
 class CropRecommendResponse(BaseModel):

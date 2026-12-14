@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from fastapi import HTTPException
@@ -18,7 +18,7 @@ def verify_password(plain: str, hashed: str) -> bool:
 def create_token(farmer_id: str) -> str:
     payload = {
         "sub": farmer_id,
-        "exp": datetime.utcnow() + timedelta(hours=settings.jwt_expire_hours)
+        "exp": datetime.now(timezone.utc) + timedelta(hours=settings.jwt_expire_hours)
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
@@ -34,6 +34,10 @@ def decode_token(token: str) -> str:
 
 def get_farmer_id(authorization: str) -> str:
     """Extract farmer_id from 'Bearer <token>' header."""
-    if not authorization.startswith("Bearer "):
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip() or " " in token.strip():
         raise HTTPException(status_code=401, detail="Bearer token required.")
-    return decode_token(authorization.split(" ")[1])
+    farmer_id = decode_token(token.strip())
+    if not farmer_id:
+        raise HTTPException(status_code=401, detail="Invalid token subject.")
+    return farmer_id

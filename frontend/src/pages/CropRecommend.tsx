@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { apiClient } from '../api';
+import { apiClient, getApiErrorMessage } from '../api';
 import { useTranslation } from 'react-i18next';
 import { MarketSuggestions } from '../components/MarketSuggestions';
 
@@ -16,7 +16,7 @@ export const CropRecommend = () => {
   });
   
   const [loading, setLoading] = useState(false);
-  const [recommended, setRecommended] = useState<string>('');
+  const [recommended, setRecommended] = useState<{ crop: string; confidence: string } | null>(null);
 
   const handleRecommend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,10 +41,10 @@ export const CropRecommend = () => {
         rainfall: parseFloat(formData.rainfall as string) || 0,
       });
 
-      setRecommended(response.recommended_crop);
-    } catch(err: any) {
+      setRecommended({ crop: response.recommended_crop, confidence: response.confidence });
+    } catch(err: unknown) {
       console.error(err);
-      const errorMsg = err.message || 'Recommendation engine error. Please try again.';
+      const errorMsg = getApiErrorMessage(err, 'Recommendation engine error. Please try again.');
       alert(`Error: ${errorMsg}`);
     } finally {
       setLoading(false);
@@ -122,7 +122,7 @@ export const CropRecommend = () => {
                   </svg>
                 </div>
                 <p className="text-slate-400 font-black tracking-[0.2em] uppercase text-[10px] mb-2">Optimal Biological Match</p>
-                <h4 className="text-5xl font-extrabold font-heading mb-6 capitalize text-white">{recommended}</h4>
+                <h4 className="text-5xl font-extrabold font-heading mb-6 capitalize text-white">{recommended.crop}</h4>
                 
                 <div className="h-[1px] w-12 bg-green-500 mx-auto mb-8"></div>
 
@@ -133,10 +133,10 @@ export const CropRecommend = () => {
                 <div className="bg-white/5 rounded-xl p-4 inline-flex flex-col mx-auto w-full border border-white/5">
                   <div className="flex justify-between items-center text-xs font-black uppercase tracking-widest mb-2">
                     <span className="text-slate-500">Confidence Score</span>
-                    <span className="text-green-500 font-bold">Verified</span>
+                    <span className="text-green-500 font-bold">{recommended.confidence}</span>
                   </div>
                   <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
-                    <div className="h-full bg-green-500 rounded-full" style={{width: '94%'}}></div>
+                    <div className="h-full bg-green-500 rounded-full" style={{ width: `${Math.min(Number.parseFloat(recommended.confidence.match(/\d+(?:\.\d+)?/)?.[0] ?? '0'), 100)}%` }}></div>
                   </div>
                 </div>
               </div>
@@ -158,7 +158,7 @@ export const CropRecommend = () => {
 
       {recommended && (
         <div className="mt-12 border-t border-slate-100 pt-12 animate-[fadeInUp_0.8s_ease-out]">
-          <MarketSuggestions categories={['Seeds']} title={`Start your ${recommended} harvest with premium seeds`} />
+          <MarketSuggestions categories={['Seeds']} title={`Start your ${recommended.crop} harvest with premium seeds`} />
         </div>
       )}
     </div>

@@ -102,9 +102,9 @@ def test_predict_disease_rejects_non_image():
 
 
 # ── profit + robustness ──
-def test_calculate_profit_unchanged_from_original():
-    assert ml_service.calculate_profit(10, "Rice") == {"estimated_profit_per_acre": 8000.0, "currency": "INR"}
-    assert ml_service.calculate_profit(10, "Rice", msp_price=3000)["estimated_profit_per_acre"] == 15000.0
+def test_calculate_profit_uses_crop_economics():
+    assert ml_service.calculate_profit(10, "Rice") == {"estimated_profit_per_acre": -5000, "currency": "INR"}
+    assert ml_service.calculate_profit(10, "Rice", msp_price=3000)["estimated_profit_per_acre"] == 2000
 
 
 def test_missing_model_file_is_a_clear_error_not_an_import_crash(monkeypatch):
@@ -122,7 +122,8 @@ def test_gemini_failure_returns_error_dict_instead_of_raising(monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("no network")
 
-    monkeypatch.setattr(ml_service.genai, "GenerativeModel", boom)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ml_service.genai, "Client", boom)
     out = ml_service.get_disease_treatment("Tomato___Late_blight")
     assert "error" in out and "no network" in out["error"]
     assert ml_service.get_disease_treatment is ml_service.get_disease_treatment_advice

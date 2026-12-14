@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-
-// This is the institutional API key for AgriPredict AI services
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+import { apiClient } from '../api';
 
 interface Message {
   role: 'user' | 'model';
@@ -10,20 +8,12 @@ interface Message {
 }
 
 export const ChatBot = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [history, setHistory] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-
-  // Update initial message when language changes
-  useEffect(() => {
-    if (history.length === 0) {
-      // We don't save the welcome in history to keep it out of the prompt context if needed, 
-      // but we display it as a virtual message.
-    }
-  }, [i18n.language]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -46,39 +36,11 @@ export const ChatBot = () => {
     setLoading(true);
 
     try {
-      const systemDirective = t('chatbot.directive');
-      
-      const payload = {
-        contents: newHistory,
-        system_instruction: {
-          parts: [{ text: systemDirective }]
-        },
-        generationConfig: {
-          temperature: 0.7,
-          topK: 40,
-          topP: 0.95,
-          maxOutputTokens: 1024,
-        }
-      };
-
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        throw new Error('API Error');
-      }
-
-      const result = await response.json();
-      const aiText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-
-      if (aiText) {
-        setHistory([...newHistory, { role: 'model', parts: [{ text: aiText }] }]);
-      } else {
-        throw new Error('Empty response');
-      }
+      const response = await apiClient.chat(newHistory.map((message) => ({
+        role: message.role,
+        text: message.parts[0].text,
+      })));
+      setHistory([...newHistory, { role: 'model', parts: [{ text: response.text }] }]);
     } catch (error) {
       console.error(error);
       setHistory([...newHistory, { role: 'model', parts: [{ text: "I'm having trouble processing that right now. Please ensure you're asking about farming or the AgriPredict platform." }] }]);

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { apiClient } from '../api';
+import { apiClient, getApiErrorMessage } from '../api';
 import { AuthSplitLayout } from './AuthSplitLayout';
 
 export const Register = () => {
@@ -55,8 +55,8 @@ export const Register = () => {
       
       // Redirect directly to dashboard (skipping soil onboarding as requested)
       navigate('/dashboard');
-    } catch (err: any) {
-      setError(err.message || 'Registration failed. Try again.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Registration failed. Try again.'));
     } finally {
       setLoading(false);
     }

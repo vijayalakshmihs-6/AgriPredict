@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { apiClient } from '../api';
+import { apiClient, getApiErrorMessage, type YieldPredictionResponse } from '../api';
 import { useTranslation } from 'react-i18next';
 import { MarketSuggestions } from '../components/MarketSuggestions';
 
@@ -19,7 +19,7 @@ export const PredictYield = () => {
   });
 
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<YieldPredictionResponse | null>(null);
 
   const handlePredict = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,10 +46,9 @@ export const PredictYield = () => {
       // 3. Fetch ML prediction mapped to the saved input
       const data = await apiClient.getYieldPrediction();
       setResult(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      // Detailed error reporting to help debug backend mismatches
-      const errorMsg = err.message || (typeof err === 'object' ? JSON.stringify(err) : String(err));
+      const errorMsg = getApiErrorMessage(err, 'Prediction failed. Please try again.');
       alert(`Error: ${errorMsg}\n\n(If it's a 500 error, ensure your crop/season names match the ML model labels exactly)`);
     } finally {
       setLoading(false);
@@ -146,7 +145,7 @@ export const PredictYield = () => {
               <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Calculated Total Yield</p>
               <div className="text-4xl font-extrabold text-slate-900 mb-1 font-heading">{result.prediction.predicted_yield.toLocaleString()}</div>
-              <p className="text-emerald-700 font-semibold text-sm">Kilograms (Projected)</p>
+              <p className="text-emerald-700 font-semibold text-sm">Quintals per acre (Projected)</p>
             </div>
             
             <div className="bg-white border border-slate-200 rounded-[24px] p-6 shadow-sm relative overflow-hidden">

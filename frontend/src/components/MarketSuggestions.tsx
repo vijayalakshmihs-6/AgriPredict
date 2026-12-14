@@ -13,7 +13,7 @@ export const MarketSuggestions: React.FC<MarketSuggestionsProps> = ({ categories
 
   useEffect(() => {
     const getNextProducts = () => {
-      let result: Product[] = [];
+      const result: Product[] = [];
       
       categories.forEach(cat => {
         // Filter products by category
@@ -35,7 +35,7 @@ export const MarketSuggestions: React.FC<MarketSuggestionsProps> = ({ categories
     };
 
     getNextProducts();
-  }, [categories.join(',')]); // Refresh if categories change
+  }, [categories]); // Refresh if categories change
 
   if (selectedProducts.length === 0) return null;
 

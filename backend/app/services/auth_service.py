@@ -67,3 +67,12 @@ def login_farmer(data: LoginRequest) -> TokenResponse:
         farmer_id=str(farmer["id"]),
         name=farmer["name"]
     )
+
+
+def get_profile(farmer_id: str):
+    result = supabase.table("farmers").select(
+        "id,name,phone,state,location,land_area_acres,nitrogen,phosphorus,potassium,ph"
+    ).eq("id", farmer_id).limit(1).execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Farmer not found.")
+    return result.data[0]

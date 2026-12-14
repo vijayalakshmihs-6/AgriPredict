@@ -40,6 +40,19 @@ export interface MessageResponse {
   message: string;
 }
 
+export interface ProfileResponse {
+  id: string;
+  name: string;
+  phone: string;
+  state: string;
+  location: string;
+  land_area_acres: number;
+  nitrogen?: number;
+  phosphorus?: number;
+  potassium?: number;
+  ph?: number;
+}
+
 // --- Yield & Crop Schemas ---
 export interface YieldInputRequest {
   crop_name: string;
@@ -91,8 +104,39 @@ export interface ProfitResponse {
 export interface DiseaseResponse {
   disease: string;
   confidence_percent: number;
-  treatment?: Record<string, any>;
+  treatment?: Record<string, string>;
 }
+
+export interface YieldInputSummary {
+  id: string;
+  farmer_id: string;
+  crop_name: string;
+  season: string;
+  area: number;
+  fertilizer: number;
+  pesticide: number;
+  soil_type: string;
+  created_at: string;
+}
+
+export interface YieldPredictionResponse {
+  yield_input: YieldInputSummary;
+  prediction: YieldPredictResponse;
+  profit: ProfitResponse;
+}
+
+export interface ChatMessage {
+  role: 'user' | 'model';
+  text: string;
+}
+
+export interface ChatResponse {
+  text: string;
+}
+
+export const getApiErrorMessage = (error: unknown, fallback: string): string => {
+  return error instanceof Error ? error.message : fallback;
+};
 
 // ==========================================
 // 2. Fetch Utility
@@ -113,12 +157,12 @@ async function apiCall<T>(endpoint: string, options: RequestInit = {}): Promise<
     // Increase timeout to 5 minutes for disease detection
     const timeoutDuration = endpoint.includes('detect-disease') ? 300000 : 60000;
     const timeoutId = setTimeout(() => controller.abort(), timeoutDuration);
-    
-    const response = await fetch(url, {
-      ...options,
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
+    let response: Response;
+    try {
+      response = await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     console.log(`[API] ${options.method || 'GET'} ${endpoint} - Status: ${response.status}`);
 
@@ -165,6 +209,13 @@ export const apiClient = {
     });
   },
 
+  getProfile: async (): Promise<ProfileResponse> => {
+    return apiCall<ProfileResponse>("/auth/profile", {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
+  },
+
   // --- Yield & ML Engine ---
   saveYieldInput: async (data: YieldInputRequest): Promise<YieldInputResponse> => {
     return apiCall<YieldInputResponse>("/yield-input", {
@@ -174,8 +225,8 @@ export const apiClient = {
     });
   },
 
-  getYieldPrediction: async (): Promise<{ yield_input: any; prediction: YieldPredictResponse; profit: ProfitResponse }> => {
-    return apiCall<{ yield_input: any; prediction: YieldPredictResponse; profit: ProfitResponse }>("/yield-input", {
+  getYieldPrediction: async (): Promise<YieldPredictionResponse> => {
+    return apiCall<YieldPredictionResponse>("/yield-input", {
       method: "GET",
       headers: getAuthHeaders(),
     });
@@ -189,10 +240,20 @@ export const apiClient = {
     });
   },
 
-  predictProfit: async (predictedYield: number, crop: string, mspPrice: number = 2300): Promise<ProfitResponse> => {
-    return apiCall<ProfitResponse>(`/predict-profit?predicted_yield=${predictedYield}&crop=${encodeURIComponent(crop)}&msp_price=${mspPrice}`, {
+  predictProfit: async (predictedYield: number, crop: string, mspPrice?: number): Promise<ProfitResponse> => {
+    const params = new URLSearchParams({ predicted_yield: String(predictedYield), crop });
+    if (mspPrice !== undefined) params.set('msp_price', String(mspPrice));
+    return apiCall<ProfitResponse>(`/predict-profit?${params.toString()}`, {
       method: "POST",
       headers: getAuthHeaders(),
+    });
+  },
+
+  chat: async (messages: ChatMessage[]): Promise<ChatResponse> => {
+    return apiCall<ChatResponse>("/assistant/chat", {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ messages }),
     });
   },
 

@@ -1,5 +1,6 @@
-from fastapi import APIRouter, UploadFile, File, Header
+from fastapi import APIRouter, UploadFile, File, Header, Query, HTTPException
 from datetime import datetime
+from PIL import UnidentifiedImageError
 
 import app.path_setup  # noqa: F401 — register AgriPredictAI before MLmodels
 
@@ -38,7 +39,6 @@ def save_yield_input(data: YieldInputRequest, authorization: str = Header(...)):
     }).execute()
 
     if not result.data:
-        from fastapi import HTTPException
         raise HTTPException(status_code=500, detail="Failed to save yield input.")
 
     row = result.data[0]
@@ -54,7 +54,6 @@ def get_yield_prediction(authorization: str = Header(...)):
     # Get farmer's state + soil data
     farmer = supabase.table("farmers").select("*").eq("id", farmer_id).execute()
     if not farmer.data:
-        from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Farmer not found.")
     f = farmer.data[0]
 
@@ -67,7 +66,6 @@ def get_yield_prediction(authorization: str = Header(...)):
         .execute()
 
     if not result.data:
-        from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="No yield input found. Please submit yield details first.")
 
     inp = result.data[0]
@@ -114,8 +112,15 @@ async def disease_detection(
     authorization: str = Header(...)
 ):
     get_farmer_id(authorization)
+    if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(status_code=415, detail="Only JPEG, PNG, or WebP images are supported.")
     image_bytes = await file.read()
-    result = predict_disease(image_bytes)
+    if len(image_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image must be 5 MB or smaller.")
+    try:
+        result = predict_disease(image_bytes)
+    except (UnidentifiedImageError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.") from exc
 
     # Get Gemini treatment advice
     treatment = get_disease_treatment(result["disease"])
@@ -127,9 +132,9 @@ async def disease_detection(
 # ── POST /predict-profit ──────────────────────────────
 @router.post("/predict-profit", response_model=ProfitResponse)
 def profit_estimation(
-    predicted_yield: float,
-    crop: str,
-    msp_price: float = 2300,
+    predicted_yield: float = Query(..., ge=0),
+    crop: str = Query(..., min_length=2, max_length=100),
+    msp_price: float | None = Query(default=None, gt=0),
     authorization: str = Header(...)
 ):
     get_farmer_id(authorization)

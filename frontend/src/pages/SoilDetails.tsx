@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { apiClient } from '../api';
+import { apiClient, getApiErrorMessage } from '../api';
 
 export const SoilDetails = () => {
   const { t } = useTranslation();
@@ -29,9 +29,9 @@ export const SoilDetails = () => {
       });
       // Redirect to Dashboard after saving soil profile
       navigate('/dashboard');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.message || 'Failed to sync soil profile. Please try again or skip.');
+      setError(getApiErrorMessage(err, 'Failed to sync soil profile. Please try again or skip.'));
     } finally {
       setLoading(false);
     }

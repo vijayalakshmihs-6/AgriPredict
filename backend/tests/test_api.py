@@ -73,11 +73,11 @@ def test_yield_input_get_runs_model_and_profit(monkeypatch):
     body = r.json()
     assert body["prediction"]["unit"] == "quintals_per_acre"
     assert body["profit"]["currency"] == "INR"
-    expected = round(body["prediction"]["predicted_yield"] * 2300 - 15000, 2)
+    expected = round(body["prediction"]["predicted_yield"] * 7121 - 32000, 2)
     assert body["profit"]["estimated_profit_per_acre"] == pytest.approx(expected)
 
 
 def test_predict_profit_endpoint():
     r = client.post("/predict-profit?predicted_yield=10&crop=Rice", headers=AUTH)
     assert r.status_code == 200
-    assert r.json() == {"estimated_profit_per_acre": 8000.0, "currency": "INR"}
+    assert r.json() == {"estimated_profit_per_acre": -5000.0, "currency": "INR"}

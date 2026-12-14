@@ -31,11 +31,9 @@ import numpy as np
 from dotenv import load_dotenv
 from PIL import Image
 
-import google.generativeai as genai
+from google import genai
 
 load_dotenv()
-genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
-
 MODEL_DIR = os.environ.get("AGRIPREDICT_MODEL_DIR") or os.path.dirname(os.path.abspath(__file__))
 
 # Order of the 7 crop-recommendation inputs. The training notebook uses the same order.
@@ -163,10 +161,20 @@ def predict_yield(crop: str, season: str, state: str, area: float,
 
 
 # ── Feature 4: Profit Estimation ──────────────────────────────────────────────
-def calculate_profit(predicted_yield: float, crop: str, msp_price: float = 2300):
-    """Feature 4: Profit Estimation"""
-    estimated_cost = 15000          # base cost (needs to be changed)
-    revenue = predicted_yield * msp_price
+_CROP_ECONOMICS = {
+    "rice": {"msp": 2300, "cost": 28_000},
+    "wheat": {"msp": 2275, "cost": 22_000},
+    "cotton(lint)": {"msp": 7_121, "cost": 32_000},
+    "sugarcane": {"msp": 340, "cost": 38_000},
+}
+
+
+def calculate_profit(predicted_yield: float, crop: str, msp_price: float | None = None):
+    """Estimate per-acre profit using crop-specific MSP and production costs."""
+    economics = _CROP_ECONOMICS.get(str(crop).strip().lower(), {"msp": 2300, "cost": 25_000})
+    price = economics["msp"] if msp_price is None else msp_price
+    revenue = predicted_yield * price
+    estimated_cost = economics["cost"]
     profit = revenue - estimated_cost
     return {"estimated_profit_per_acre": round(profit, 2), "currency": "INR"}
 
@@ -189,12 +197,14 @@ def get_disease_treatment_advice(disease_name: str):
         }}
         """
 
-        model = genai.GenerativeModel("gemini-2.5-flash")
-        response = model.generate_content(
-            prompt,
-            generation_config=genai.types.GenerationConfig(
-                response_mime_type="application/json"
-            )
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY is not configured")
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config={"response_mime_type": "application/json"},
         )
 
         response_text = response.text
